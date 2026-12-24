@@ -51,6 +51,9 @@ const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource";
 /** rifts.to is the authorization server: it is where accounts and D1 live. */
 const AUTHORIZATION_SERVER = "https://rifts.to";
 
+/** Where a person who opens the bare hostname is sent: the setup instructions. */
+const DOCS_URL = "https://rifts.to/en/mcp";
+
 const SCOPES = ["surveys:read", "surveys:write"];
 
 /**
@@ -93,6 +96,17 @@ export default {
         return methodNotAllowed("POST, OPTIONS");
       }
       return handleMcp(request, env, url);
+    }
+
+    // GET and HEAD only. A client POSTing JSON-RPC to the bare origin has the
+    // wrong URL, and a redirect would turn that into a GET for an HTML page.
+    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(null, {
+        status: 301,
+        // Permanent for search engines, but browsers cache a bare 301
+        // indefinitely, so bound it in case something is ever served here.
+        headers: { Location: DOCS_URL, "Cache-Control": "public, max-age=3600" },
+      });
     }
 
     return json({ error: "not found" }, 404);
